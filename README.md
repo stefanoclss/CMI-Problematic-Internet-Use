@@ -2,7 +2,7 @@
 
 [![Autonomous Synthesis](https://img.shields.io/badge/Synthesized%20By-sovLoop%20(Stealth)-0A66C2?style=for-the-badge)](#how-this-pipeline-was-built)
 [![Foundation LLM](https://img.shields.io/badge/Model-qwen3.5%3A9b-111827?style=for-the-badge)](#how-this-pipeline-was-built)
-[![Validation](https://img.shields.io/badge/5--Fold%20OOF-QWK%200.45959-059669?style=for-the-badge)](#verified-validation-benchmark)
+[![Validation](https://img.shields.io/badge/5--Fold%20OOF-QWK%200.47475-059669?style=for-the-badge)](#verified-validation-benchmark)
 [![Security](https://img.shields.io/badge/Zero--Pickle-CWE--502%20Compliant-374151?style=for-the-badge)](#governance--production-guarantees)
 [![Kaggle Public Notebook](https://img.shields.io/badge/Kaggle%20Notebook-Public%20Kernel-20BEFF?style=for-the-badge)](https://www.kaggle.com/code/stefanoclss/child-mind-institute-problematic-internet-use)
 [![Kaggle Challenge](https://img.shields.io/badge/Challenge-Benchmark-0284C7?style=for-the-badge)](https://www.kaggle.com/competitions/child-mind-institute-problematic-internet-use)
@@ -37,8 +37,8 @@ Production data science teams need pipelines that are not only accurate, but **r
 | **Target Variable (`y`)** | `sii` (`regression`) |
 | **Evaluation KPI** | `QWK` (Higher is better) |
 | **Baseline 5-Fold OOF Score** | `0.36330` |
-| **Champion 5-Fold OOF Score** | **`0.45959`** (`+0.09629` verified lift vs. baseline) |
-| **Cross-Fold Stability (Std. Dev.)** | `±0.04336` across `5` strict folds |
+| **Champion 5-Fold OOF Score** | **`0.47475`** (`+0.11145` verified lift vs. baseline) |
+| **Cross-Fold Stability (Std. Dev.)** | `±0.05690` across `5` strict folds |
 | **Synthesis LLM** | `qwen3.5:9b` (via **sovLoop**) |
 
 ---
@@ -49,13 +49,12 @@ Every individual model inside the unrestricted ensemble is benchmarked independe
 
 | Model Family (`key`) | Standalone Val Score | Mean Fold Fit | Mean Fold Inference | Ensemble Weight | Deployment Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Optuna LightGBM** (`lgbm`) | `0.44686 ± 0.05886` | `4092.5 ms` | `7.68 ms` | `31.5%` | `Best Solo Accuracy` |
-| **CatBoost Symmetric** (`catboost`) | `0.43348 ± 0.04833` | `30273.6 ms` | `11.57 ms` | `16.0%` | `Active Ensemble Member` |
-| **Optuna XGBoost** (`xgb`) | `0.43114 ± 0.03084` | `21389.1 ms` | `4.09 ms` | `4.2%` | `Active Ensemble Member` |
-| **TabArena ModernNCA** (`nca`) | `0.42961 ± 0.05784` | `236.4 ms` | `7.40 ms` | `25.6%` | `Active Ensemble Member` |
-| **TabArena RealMLP** (`realmlp`) | `0.42763 ± 0.05942` | `236.4 ms` | `6.90 ms` | `19.6%` | `Active Ensemble Member` |
-| **CV-Tuned L2 Ridge Linear** (`ridge_l2`) | `0.41528 ± 0.04910` | `38.4 ms` | `1.06 ms` | `2.4%` | `Fastest Low-Latency` |
-| **Yandex TabM-Mini PLE** (`tabm_nn`) | `0.29916 ± 0.05770` | `3245.5 ms` | `66.33 ms` | `0.6%` | `Standby Candidate` |
+| **Optuna LightGBM** (`lgbm`) | `0.46612 ± 0.04792` | `252.0 ms` | `6.51 ms` | `24.1%` | `Best Solo Accuracy` |
+| **Optuna XGBoost** (`xgb`) | `0.46406 ± 0.05265` | `619.6 ms` | `7.98 ms` | `52.7%` | `Active Ensemble Member` |
+| **Multi-Seed Bagged GBDT** (`multiseed_bag`) | `0.46246 ± 0.04651` | `4977.2 ms` | `103.05 ms` | `0.0%` | `Standby Candidate` |
+| **CatBoost Symmetric** (`catboost`) | `0.45744 ± 0.05238` | `2795.6 ms` | `25.28 ms` | `0.0%` | `Standby Candidate` |
+| **CV-Tuned L2 Ridge Linear** (`ridge_l2`) | `0.44190 ± 0.05022` | `65.2 ms` | `5.57 ms` | `20.8%` | `Fastest Low-Latency` |
+| **Yandex TabM-Mini PLE** (`tabm_nn`) | `0.31772 ± 0.07691` | `2231.2 ms` | `85.86 ms` | `2.4%` | `Active Ensemble Member` |
 
 ---
 
@@ -66,14 +65,11 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 | Iteration | Module Evolved | Active Synthesis Operations | 5-Fold OOF `QWK` | Lift | Engineering Rationale |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Gen 0** | `scaffold` | Baseline initialization | `0.36330` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
-| **Gen 1** | `pipeline/models.py` | `xgb_optuna_tuned` | `0.37835` | `+0.01506` | Coordinate-ascent probe on `model`: Evaluate single estimator `Optuna-Tuned XGBoost (Histogram GBDT)` |
-| **Gen 2** | `pipeline/postprocess.py` | `rank_calibration_blend` | `0.38835` | `+0.01000` | Applying Rank-Gauss and Z-Score Variance Calibration will correct the systematic seasonal over-prediction observed in FGC-Season (cat==5) and... |
-| **Gen 3** | `pipeline/augmentation.py` | `gaussian_feature_jitter` | `0.40325` | `+0.01490` | Injecting scaled Gaussian jitter into numeric features will regularize the decision boundary against the identified high-leverage seasonal outliers... |
-| **Gen 4** | `pipeline/models.py` | `xgb_optuna_tuned`, `lgbm_optuna_tuned`, `catboost_tuned`, `ridge_l2_linear` | `0.41420` | `+0.01095` | Ensembling Optuna-tuned XGBoost, LightGBM, and CatBoost with an L2 Ridge baseline will increase QWK by leveraging diverse gradient boosting histories... |
-| **Gen 5** | `pipeline/postprocess.py` | `ordinal_qwk_thresholds`, `clip_training_bounds` | `0.43801` | `+0.02381` | Applying fold-safe ordinal QWK thresholds and empirical target support clipping will correct the 0.4142 QWK by aligning prediction quantiles with the... |
-| **Gen 6** | `pipeline/models.py` | `xgb_optuna_tuned`, `lgbm_optuna_tuned`, `catboost_tuned`, `ridge_l2_linear`, `tabm_periodic_mlp` | `0.43817` | `+0.00017` | [Phase-2 Neural/Foundation Extension 1/8] Add `tabm_periodic_mlp` onto Phase-1 champion & reweight OOF blend |
-| **Gen 7** | `pipeline/models.py` | `xgb_optuna_tuned`, `lgbm_optuna_tuned`, `catboost_tuned`, `ridge_l2_linear`, `tabm_periodic_mlp`, `realmlp_tuned_head` | `0.44867` | `+0.01050` | [Phase-2 Neural/Foundation Extension 3/8] Add `realmlp_tuned_head` onto Phase-1 champion & reweight OOF blend |
-| **Gen 8** | `pipeline/models.py` | `xgb_optuna_tuned`, `lgbm_optuna_tuned`, `catboost_tuned`, `ridge_l2_linear`, `tabm_periodic_mlp`, `realmlp_tuned_head`, `modern_nca_head` | `0.45959` | `+0.01092` | [Phase-2 Neural/Foundation Extension 4/8] Add `modern_nca_head` onto Phase-1 champion & reweight OOF blend |
+| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned`, `xgb_optuna_tuned`, `multiseed_gbdt_bag`, `tabm_periodic_mlp`, `ridge_l2_linear` | `0.44393` | `+0.08063` | [Reference Blueprint `ref_20_cmi_piu_hybrid_actigraphy_qwk`] 1st-Place Hybrid Clinical Tabular + Sharded Actigraphy Parquet + Ordinal QWK Threshold... |
+| **Gen 2** | `pipeline/preprocess.py` | `median_impute`, `missing_indicators`, `robust_zscore`, `oof_target_encoding` | `0.44528` | `+0.00135` | Applying fold-safe inner-OOF target encoding to seasonal categories will capture high-signal multiplicative effects while preserving validation... |
+| **Gen 3** | `pipeline/features.py` | `row_summary_stats`, `pairwise_diff_crosses`, `top_pair_ratios`, `cat_groupby_stats`, `synth:groupby_z:SDS-SDS_Total_Raw:PAQ_A-Season`, `synth:groupby_z:SDS-SDS_Total_T:FGC-Season` | `0.46792` | `+0.02264` | Contextualizing SDS residuals within seasonal cohorts via Z-residual aggregation will capture non-stationary cohort biases and improve QWK calibration. |
+| **Gen 4** | `pipeline/preprocess.py` | `median_impute`, `missing_indicators`, `robust_zscore`, `oof_target_encoding`, `rare_category_grouping` | `0.47218` | `+0.00426` | Pooling rare seasons will equalize QWK by neutralizing high-leverage outliers. [trace:ADAPT] |
+| **Gen 5** | `pipeline/preprocess.py` | `median_impute`, `missing_indicators`, `robust_zscore`, `oof_target_encoding`, `rare_category_grouping`, `winsorize_iqr` | `0.47475` | `+0.00257` | Winsorizing tails on numeric features will reduce overfitting to extreme seasonal outliers in CatBoost. [trace:ADAPT] |
 
 ---
 
@@ -82,12 +78,12 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 ```mermaid
 flowchart LR
     DATA["Raw Data (115 predictors)"] --> SPLIT["5-Fold CV Split"]
-    SPLIT --> PRE["1. Preprocessing: mean_impute"]
-    PRE --> FEAT["2. Features: raw_passthrough"]
+    SPLIT --> PRE["1. Preprocessing: median_impute, missing_indicators, robust_zscore, oof_target_encoding, +2 more"]
+    PRE --> FEAT["2. Features: row_summary_stats, pairwise_diff_crosses, top_pair_ratios, cat_groupby_stats, +2 more"]
     FEAT --> OBJ["3. Objective: standard_task_loss"]
-    OBJ --> M0["4. Ensemble: Optuna LightGBM (32%) + CatBoost Symmetric (16%) + Optuna XGBoost (4%) + TabArena ModernNCA (26%) + TabArena RealMLP (20%) + CV-Tuned L2 Ridge Linear (2%)"]
-    M0 --> POST["5. Post-Processing: ordinal_qwk_thresholds, clip_training_bounds"]
-    POST --> OUT["5-Fold OOF & Holdout (QWK = 0.45959)"]
+    OBJ --> M0["4. Ensemble: Optuna LightGBM (24%) + Optuna XGBoost (53%) + CV-Tuned L2 Ridge Linear (21%) + Yandex TabM-Mini PLE (2%)"]
+    M0 --> POST["5. Post-Processing: ordinal_qwk_thresholds"]
+    POST --> OUT["5-Fold OOF & Holdout (QWK = 0.47475)"]
 ```
 
 | Deliverable | Role in Production Workflow |
